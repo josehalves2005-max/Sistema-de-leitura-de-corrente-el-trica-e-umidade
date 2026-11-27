@@ -153,9 +153,8 @@ async function sincronizarDados() {
 
 function renderizarPainel(dados) {
   const fonte = modoAtual === 'real' ? dados.real : dados.simulacao;
-
-  const corrente = Number(fonte.energia || 0);
-  const umidade = Number(fonte.agua || 0);
+  const corrente = fonte.energia;
+  const umidade = fonte.agua;
 
   document.getElementById('valor-energia').textContent = `${corrente.toFixed(2)} A`;
   document.getElementById('valor-agua').textContent = `${umidade.toFixed(2)} %`;
@@ -272,7 +271,6 @@ async function zerarDadosSessao() {
   await sincronizarDados();
 }
 
-// Integracao com API Externa ViaCEP (Requisito Item 6 do Projeto)
 async function buscarEnderecoViaCEP() {
   const campoCep = document.getElementById('contato-cep');
   const statusCep = document.getElementById('status-cep');
