@@ -13,27 +13,25 @@ document.addEventListener('DOMContentLoaded', () => {
 function iniciarCicloRefresh() {
   if (intervaloRefresh) clearInterval(intervaloRefresh);
   if (autoRefreshAtivo) {
-    intervaloRefresh = setInterval(sincronizarDados, 2000); // Atualiza a cada 2 segundos
+    intervaloRefresh = setInterval(sincronizarDados, 2000);
   }
 }
 
-// Botão: Força atualização imediata ao clicar
 async function forcarAtualizacao() {
   await sincronizarDados();
 }
 
-// Botão: Liga ou desliga o refresh automático constante
 function alternarAutoRefresh() {
   autoRefreshAtivo = !autoRefreshAtivo;
   const botao = document.getElementById('btn-auto-refresh');
 
   if (autoRefreshAtivo) {
-    botao.textContent = '⏱️ Auto-Refresh: LIGADO (2s)';
+    botao.textContent = 'Auto-Refresh: Ativo (2s)';
     botao.className = 'btn btn-normal';
     sincronizarDados();
     iniciarCicloRefresh();
   } else {
-    botao.textContent = '⏸️ Auto-Refresh: PAUSADO';
+    botao.textContent = 'Auto-Refresh: Pausado';
     botao.className = 'btn btn-secundario';
     clearInterval(intervaloRefresh);
   }
@@ -56,23 +54,25 @@ function selecionarModo(novoModo, botaoClicado) {
   secMonitoramento.classList.add('ativa');
   modoAtual = novoModo;
 
+  document.getElementById('resultado-projecao').classList.add('oculto');
+
   const banner = document.getElementById('banner-fonte');
   const controlesReal = document.getElementById('controles-real');
   const controlesSim = document.getElementById('controles-simulacao');
   const tituloHist = document.getElementById('titulo-historico');
 
   if (modoAtual === 'real') {
-    banner.textContent = '📡 EXIBINDO LEITURAS REAIS DO SENSOR (WOKWI / BANCO DE DADOS)';
+    banner.textContent = 'FONTE ATIVA: LEITURAS REAIS DO SENSOR (WOKWI / SQLITE)';
     banner.className = 'banner-fonte banner-real';
     controlesReal.classList.remove('oculto');
     controlesSim.classList.add('oculto');
-    tituloHist.textContent = '📈 Histórico Recente — Leitura Real (Wokwi)';
+    tituloHist.textContent = 'Historico Temporal — Leitura Real (Sensor)';
   } else {
-    banner.textContent = '🧪 MODO SIMULAÇÃO ATIVO (DADOS ISOLADOS DE TESTE)';
+    banner.textContent = 'FONTE ATIVA: MODO SIMULACAO (DADOS ISOLADOS EM MEMORIA)';
     banner.className = 'banner-fonte banner-simulacao';
     controlesReal.classList.add('oculto');
     controlesSim.classList.remove('oculto');
-    tituloHist.textContent = '📈 Histórico Recente — Ambiente de Simulação';
+    tituloHist.textContent = 'Historico Temporal — Ambiente de Simulacao';
   }
 
   if (cacheDadosAPI) renderizarPainel(cacheDadosAPI);
@@ -80,22 +80,24 @@ function selecionarModo(novoModo, botaoClicado) {
 
 function construirGraficos() {
   const opcoesGauge = {
+    responsive: true,
+    maintainAspectRatio: false,
     rotation: -90,
     circumference: 180,
-    cutout: '72%',
+    cutout: '75%',
     plugins: { legend: { display: false }, tooltip: { enabled: false } },
-    animation: { duration: 350 }
+    animation: { duration: 250 }
   };
 
   graficoGaugeEnergia = new Chart(document.getElementById('gaugeEnergia'), {
     type: 'doughnut',
-    data: { datasets: [{ data: [0, 10], backgroundColor: ['#1f77b4', '#e2e8f0'], borderWidth: 0 }] },
+    data: { datasets: [{ data: [0, 10], backgroundColor: ['#1d4ed8', '#e2e8f0'], borderWidth: 0 }] },
     options: opcoesGauge
   });
 
   graficoGaugeAgua = new Chart(document.getElementById('gaugeAgua'), {
     type: 'doughnut',
-    data: { datasets: [{ data: [0, 100], backgroundColor: ['#2ca02c', '#e2e8f0'], borderWidth: 0 }] },
+    data: { datasets: [{ data: [0, 100], backgroundColor: ['#15803d', '#e2e8f0'], borderWidth: 0 }] },
     options: opcoesGauge
   });
 
@@ -107,16 +109,16 @@ function construirGraficos() {
         {
           label: 'Energia / Corrente (A)',
           data: [],
-          borderColor: '#FF4B4B',
-          backgroundColor: 'rgba(255, 75, 75, 0.15)',
+          borderColor: '#b91c1c',
+          backgroundColor: 'rgba(185, 28, 28, 0.1)',
           tension: 0.3,
           fill: true
         },
         {
-          label: 'Água / Umidade (%)',
+          label: 'Agua / Umidade (%)',
           data: [],
-          borderColor: '#2ca02c',
-          backgroundColor: 'rgba(44, 160, 44, 0.1)',
+          borderColor: '#15803d',
+          backgroundColor: 'rgba(21, 128, 61, 0.1)',
           tension: 0.3,
           fill: false
         }
@@ -132,7 +134,7 @@ async function sincronizarDados() {
     cacheDadosAPI = await resposta.json();
     renderizarPainel(cacheDadosAPI);
   } catch (erro) {
-    console.error('[ERRO SINCRONIZAÇÃO]', erro);
+    console.error('[ERRO SINCRONIZACAO]', erro);
   }
 }
 
@@ -145,15 +147,16 @@ function renderizarPainel(dados) {
   document.getElementById('valor-energia').textContent = `${corrente.toFixed(2)} A`;
   document.getElementById('valor-agua').textContent = `${umidade.toFixed(2)} %`;
 
-  const corEnergia = fonte.alertaEnergia ? '#d62728' : '#1f77b4';
-  graficoGaugeEnergia.data.datasets[0].data = [Math.min(corrente, 10), Math.max(10 - corrente, 0)];
+  const tetoGaugeEnergia = Math.max(10, corrente * 1.2);
+  const corEnergia = fonte.alertaEnergia ? '#b91c1c' : '#1d4ed8';
+  graficoGaugeEnergia.data.datasets[0].data = [corrente, Math.max(tetoGaugeEnergia - corrente, 0)];
   graficoGaugeEnergia.data.datasets[0].backgroundColor[0] = corEnergia;
   graficoGaugeEnergia.update();
 
   document.getElementById('card-energia').classList.toggle('em-alerta', fonte.alertaEnergia);
   document.getElementById('alerta-energia').classList.toggle('oculto', !fonte.alertaEnergia);
 
-  const corAgua = fonte.alertaAgua ? '#d62728' : '#2ca02c';
+  const corAgua = fonte.alertaAgua ? '#b91c1c' : '#15803d';
   graficoGaugeAgua.data.datasets[0].data = [Math.min(umidade, 100), Math.max(100 - umidade, 0)];
   graficoGaugeAgua.data.datasets[0].backgroundColor[0] = corAgua;
   graficoGaugeAgua.update();
@@ -168,14 +171,12 @@ function renderizarPainel(dados) {
 }
 
 async function dispararSimulacaoAnomalia() {
-  const resp = await fetch('/api/simular', {
+  await fetch('/api/simular', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ tipo: 'anomalia' })
   });
-  const resultado = await resp.json();
   await sincronizarDados();
-  alert(`${resultado.mensagem}\nCorrente simulada: ${resultado.energiaSimulada} A | Água simulada: ${resultado.aguaSimulada} %`);
 }
 
 async function normalizarSimulacao() {
@@ -191,19 +192,32 @@ async function calcularProjecao(tipo) {
   const resp = await fetch('/api/simular', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tipo })
+    body: JSON.stringify({ tipo, origem: modoAtual })
   });
   const p = await resp.json();
 
   const painel = document.getElementById('resultado-projecao');
   painel.classList.remove('oculto');
   painel.innerHTML = `
-    <h3>Projeção para ${p.periodo} (Baseada na média real do Wokwi)</h3>
-    <p><strong>Classificação de Risco:</strong> ${p.classificacaoRisco}</p>
-    <hr class="divisor" />
-    <p>⚡ <strong>Média Real de Corrente:</strong> <code>${p.mediaCorrente} A</code> (${p.ocupacaoLimiteEnergia}% do limite operacional).</p>
-    <p>💡 <strong>Consumo Acumulado Estimado:</strong> <code>${p.kwhProjetado} kWh</code> (~<strong>R$ ${p.custoEstimado}</strong> no período).</p>
-    <p>💧 <strong>Média Real de Água / Umidade:</strong> <code>${p.mediaAgua}%</code> (${p.ocupacaoLimiteAgua}% do limite operacional).</p>
+    <h3>Projecao Financeira Combinada (${p.periodo}) — ${p.origem}</h3>
+    <p><strong>Diagnostico Operacional:</strong> ${p.classificacaoRisco}</p>
+    <div class="grid-metricas-projecao">
+      <div class="metrica-box">
+        <span>Gasto de Energia</span>
+        <strong>R$ ${p.custoEnergia}</strong>
+        <span>${p.kwhProjetado} kWh (${p.correnteBase} A)</span>
+      </div>
+      <div class="metrica-box">
+        <span>Gasto de Agua</span>
+        <strong>R$ ${p.custoAgua}</strong>
+        <span>${p.litrosEstimados} L / ${p.metrosCubicos} m3 (${p.aguaBase}%)</span>
+      </div>
+      <div class="metrica-box metrica-total">
+        <span>Custo Total Combinado</span>
+        <strong>R$ ${p.custoTotalCombinado}</strong>
+        <span>Energia + Agua no periodo</span>
+      </div>
+    </div>
   `;
 }
 
@@ -212,24 +226,24 @@ async function exportarRelatorio() {
   const r = await resp.json();
 
   const conteudo = [
-    `RELATÓRIO OFICIAL DE MONITORAMENTO IOT (DADOS REAIS) - ${r.geradoEm}`,
+    `RELATORIO OFICIAL DE MONITORAMENTO IOT (DADOS REAIS) - ${r.geradoEm}`,
     `==================================================================`,
-    `ENERGIA ELÉTRICA (Teto: ${r.limites.energia} A)`,
+    `ENERGIA ELETRICA (Limite: ${r.limites.energia} A)`,
     `- Total de leituras reais analisadas: ${r.energia.totalLeituras}`,
-    `- Média real registrada: ${r.energia.media} A`,
-    `- Pico máximo real: ${r.energia.picoMaximo} A`,
-    `- Ocorrências acima do limite: ${r.energia.anomaliasDetectadas}`,
+    `- Media real registrada: ${r.energia.media} A`,
+    `- Pico maximo real: ${r.energia.picoMaximo} A`,
+    `- Ocorrencias acima do limite: ${r.energia.anomaliasDetectadas}`,
     ``,
-    `ÁGUA / UMIDADE (Teto: ${r.limites.agua} %)`,
+    `AGUA / UMIDADE (Limite: ${r.limites.agua} %)`,
     `- Total de leituras reais analisadas: ${r.agua.totalLeituras}`,
-    `- Média real registrada: ${r.agua.media} %`,
-    `- Pico máximo real: ${r.agua.picoMaximo} %`,
-    `- Ocorrências acima do limite: ${r.agua.anomaliasDetectadas}`
+    `- Media real registrada: ${r.agua.media} %`,
+    `- Pico maximo real: ${r.agua.picoMaximo} %`,
+    `- Ocorrencias acima do limite: ${r.agua.anomaliasDetectadas}`
   ].join('\n');
 
   const box = document.getElementById('box-relatorio');
   box.classList.remove('oculto');
-  box.innerHTML = `<pre style="white-space: pre-wrap; font-size: 0.9rem;">${conteudo}</pre>`;
+  box.innerHTML = `<pre style="white-space: pre-wrap; font-size: 0.9rem; color: #0f172a;">${conteudo}</pre>`;
 
   const arquivo = new Blob([conteudo], { type: 'text/plain;charset=utf-8' });
   const link = document.createElement('a');

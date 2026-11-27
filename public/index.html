@@ -3,25 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>App IoT - Monitoramento Inteligente</title>
+  <title>Sistema de Monitoramento IoT - Energia e Fluxo Hidrico</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
   <main class="container">
     <header class="topo">
-      <h1>📱</h1>
-      <p class="subtitulo">Monitoramento Inteligente em Tempo Real</p>
+      <span class="etiqueta-sistema">PLATAFORMA DE TELEMETRIA IOT</span>
+      <h1>Monitoramento de Consumo Eletrico e Hidrico</h1>
+      <p class="subtitulo">Supervisao em tempo real, deteccao de anomalias e projecao de custos operacionais</p>
 
       <nav class="abas">
         <button class="aba-btn ativa" id="btn-modo-real" onclick="selecionarModo('real', this)">
-          📡 Leitura Real (Wokwi)
+          Leitura Real (Sensor)
         </button>
         <button class="aba-btn" id="btn-modo-simulacao" onclick="selecionarModo('simulacao', this)">
-          🧪 Modo Simulação
+          Modo Simulacao
         </button>
-        <button class="aba-btn" onclick="selecionarModo('ajuda', this)">
-          ❓ Ajuda
+        <button class="aba-btn" id="btn-modo-ajuda" onclick="selecionarModo('ajuda', this)">
+          Ajuda
         </button>
       </nav>
     </header>
@@ -30,61 +31,72 @@
 
     <section id="aba-monitoramento" class="secao ativa">
       <div id="banner-fonte" class="banner-fonte banner-real">
-        📡 EXIBINDO LEITURAS REAIS DO SENSOR (WOKWI / BANCO DE DADOS)
+        FONTE ATIVA: LEITURAS REAIS DO SENSOR (WOKWI / SQLITE)
       </div>
 
-      <h2>Leituras Atuais</h2>
+      <div class="cabecalho-secao">
+        <h2>Telemetria Instantanea</h2>
+        <span class="status-sync" id="status-sync">Sincronizado (2s)</span>
+      </div>
 
       <div class="grid-velocimetros">
         <article class="card-sensor" id="card-energia">
-          <h3>Corrente (A)</h3>
+          <h3>Corrente Eletrica (A)</h3>
           <div class="gauge-box">
             <canvas id="gaugeEnergia"></canvas>
             <div class="valor-central" id="valor-energia">0.00 A</div>
           </div>
-          <p class="meta-limite">Limite padrão: <strong>5.0 A</strong></p>
-          <span class="badge-alerta oculto" id="alerta-energia">⚠️ SOBRECARGA ACIMA DO LIMITE!</span>
+          <p class="meta-limite">Limite operacional: <strong>5.0 A</strong></p>
+          <span class="badge-alerta oculto" id="alerta-energia">ALERTA: SOBRECARGA ACIMA DO LIMITE</span>
         </article>
 
         <article class="card-sensor" id="card-agua">
-          <h3>Umidade / Água (%)</h3>
+          <h3>Umidade / Fluxo Hidrico (%)</h3>
           <div class="gauge-box">
             <canvas id="gaugeAgua"></canvas>
             <div class="valor-central" id="valor-agua">0.00 %</div>
           </div>
-          <p class="meta-limite">Limite padrão: <strong>70.0 %</strong></p>
-          <span class="badge-alerta oculto" id="alerta-agua">🚨 POSSÍVEL VAZAMENTO!</span>
+          <p class="meta-limite">Limite operacional: <strong>70.0 %</strong></p>
+          <span class="badge-alerta oculto" id="alerta-agua">ALERTA: ANOMALIA HIDRICA DETECTADA</span>
         </article>
       </div>
 
-<div id="controles-real" class="barra-acoes">
-        <button class="btn btn-primario" onclick="forcarAtualizacao()">🔄 Atualizar Agora</button>
-        <button class="btn btn-normal" id="btn-auto-refresh" onclick="alternarAutoRefresh()">⏱️ Auto-Refresh: LIGADO (2s)</button>
-        <button class="btn btn-relatorio" onclick="exportarRelatorio()">📄 Gerar & Baixar Relatório</button>
-        <button class="btn btn-secundario" onclick="selecionarModo('simulacao', document.getElementById('btn-modo-simulacao'))">
-          🧪 Ir para Modo Simulação →
-        </button>
-      </div>
-      
-      <div id="controles-simulacao" class="painel-simulacao oculto">
-        <h3>🎛️ Controles do Ambiente de Simulação</h3>
-        <div class="barra-acoes">
-          <button class="btn btn-alerta" onclick="dispararSimulacaoAnomalia()">⚡ Simular Vazamento / Sobrecarga</button>
-          <button class="btn btn-normal" onclick="normalizarSimulacao()">✅ Normalizar Leituras Simuladas</button>
+      <div id="controles-real" class="painel-controles">
+        <h3>Controles de Operacao e Projecao (Dados Reais)</h3>
+        <div class="grid-botoes">
+          <button class="btn btn-primario" onclick="forcarAtualizacao()">Atualizar Leituras</button>
+          <button class="btn btn-normal" id="btn-auto-refresh" onclick="alternarAutoRefresh()">Auto-Refresh: Ativo (2s)</button>
+          <button class="btn btn-projecao" onclick="calcularProjecao('semana')">Projetar Gastos (7 Dias)</button>
+          <button class="btn btn-projecao" onclick="calcularProjecao('mes')">Projetar Gastos (30 Dias)</button>
         </div>
-        <div class="barra-acoes">
-          <button class="btn btn-primario" onclick="calcularProjecao('semana')">📊 Projetar 1 Semana (7 dias)</button>
-          <button class="btn btn-primario" onclick="calcularProjecao('mes')">📊 Projetar 1 Mês (30 dias)</button>
-          <button class="btn btn-secundario" onclick="selecionarModo('real', document.getElementById('btn-modo-real'))">
-            📡 Voltar para Leitura Real (Wokwi)
+        <div class="grid-botoes-rodape">
+          <button class="btn btn-relatorio" onclick="exportarRelatorio()">Exportar Relatorio Oficial (.txt)</button>
+          <button class="btn btn-secundario" onclick="selecionarModo('simulacao', document.getElementById('btn-modo-simulacao'))">
+            Alternar para Modo Simulacao
           </button>
         </div>
-        <div id="resultado-projecao" class="card-projecao oculto"></div>
       </div>
+
+      <div id="controles-simulacao" class="painel-simulacao oculto">
+        <h3>Controles do Ambiente Isolado de Simulacao</h3>
+        <div class="grid-botoes">
+          <button class="btn btn-alerta" onclick="dispararSimulacaoAnomalia()">Simular Sobrecarga e Vazamento</button>
+          <button class="btn btn-normal" onclick="normalizarSimulacao()">Normalizar Parametros</button>
+          <button class="btn btn-projecao" onclick="calcularProjecao('semana')">Projetar Cenario (7 Dias)</button>
+          <button class="btn btn-projecao" onclick="calcularProjecao('mes')">Projetar Cenario (30 Dias)</button>
+        </div>
+        <div class="grid-botoes-rodape">
+          <button class="btn btn-secundario" onclick="selecionarModo('real', document.getElementById('btn-modo-real'))">
+            Retornar para Leitura Real
+          </button>
+        </div>
+      </div>
+
+      <div id="resultado-projecao" class="card-projecao oculto"></div>
 
       <hr class="divisor" />
 
-      <h2 id="titulo-historico">📈 Histórico Recente — Leitura Real (Wokwi)</h2>
+      <h2 id="titulo-historico">Historico Temporal — Leitura Real (Sensor)</h2>
       <div class="card-grafico">
         <canvas id="graficoHistorico"></canvas>
       </div>
@@ -93,19 +105,27 @@
     </section>
 
     <section id="aba-ajuda" class="secao">
-      <h2>❓ Como funciona a separação entre Leitura Real e Simulação</h2>
-      <div class="card-ajuda">
-        <h3>1. 📡 Leitura Real (Wokwi)</h3>
-        <ul>
-          <li>Exibe exclusivamente os valores enviados ao vivo pelo ESP32 no Wokwi e gravados no banco <code>meu_big_data.db</code>.</li>
-          <li>O botão de <strong>Relatório Oficial</strong> calcula médias e picos apenas com base nas leituras reais do hardware.</li>
-        </ul>
+      <div class="cabecalho-secao">
+        <h2>Guia de Operacao e Parametros do Sistema</h2>
+      </div>
 
-        <h3>2. 🧪 Modo Simulação</h3>
-        <ul>
-          <li>Funciona em um ambiente isolado em memória: você pode testar picos de sobrecarga (<code>&gt; 5.0 A</code>), vazamentos (<code>&gt; 70.0 %</code>) e projeções de 1 semana ou 1 mês sem contaminar os dados reais do Wokwi.</li>
-          <li>Ao clicar em <strong>Voltar para Leitura Real (Wokwi)</strong>, o painel volta imediatamente a mostrar os sensores reais em tempo real.</li>
-        </ul>
+      <div class="grid-ajuda">
+        <article class="card-ajuda-item">
+          <h3>1. Leitura Real vs. Modo Simulacao</h3>
+          <p><strong>Leitura Real:</strong> Exibe os dados enviados pelo ESP32 (Wokwi) e gravados no banco SQLite (<code>meu_big_data.db</code>). O banco mantem os ultimos 300 registros para garantir desempenho continuo.</p>
+          <p><strong>Modo Simulacao:</strong> Ambiente isolado em memoria RAM para testar falhas criticas e calcular custos futuros sem alterar as estatisticas reais do banco de dados.</p>
+        </article>
+
+        <article class="card-ajuda-item">
+          <h3>2. Limites de Alerta e Calculo Financeiro</h3>
+          <p><strong>Limiares de Seguranca:</strong> Corrente eletrica acima de <strong>5.0 A</strong> ou umidade/fluxo acima de <strong>70.0%</strong> disparam alertas visuais imediatos nos paineis.</p>
+          <p><strong>Base Tarifaria:</strong> As projecoes de 7 e 30 dias calculam o gasto de energia em 127V (<strong>R$ 0,85/kWh</strong>), o consumo hidrico em litros e metros cubicos (<strong>R$ 7,50/m3</strong>) e o valor total somado.</p>
+        </article>
+
+        <article class="card-ajuda-item">
+          <h3>3. Conexao com o Hardware / Wokwi</h3>
+          <p>Para enviar dados externos ao servidor local na porta <strong>5000</strong>, ative o encaminhamento de porta no VS Code (aba <em>Ports</em>), defina a visibilidade como <strong>Public</strong> e aponte a requisicao HTTP POST do microcontrolador para o endpoint <code>/receber_dados</code>.</p>
+        </article>
       </div>
     </section>
   </main>

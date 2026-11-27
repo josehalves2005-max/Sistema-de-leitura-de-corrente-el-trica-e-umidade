@@ -1,16 +1,22 @@
-# 📱 Sistema de Monitoramento Inteligente IoT (Energia & Água)
+# Sistema de Monitoramento Inteligente IoT (Energia Eletrica e Fluxo Hidrico)
 
-Aplicação Full-Stack para telemetria em tempo real de consumo elétrico (corrente) e hídrico (umidade/fluxo), integrada ao simulador **ESP32 (Wokwi)**, com banco de dados **SQLite**, detecção de anomalias, projeção de consumo e exportação de relatórios.
+Plataforma Full-Stack de telemetria IoT desenvolvida em Node.js, Express, SQLite3 e Chart.js. O sistema realiza a ingestao de leituras de sensores via protocolo HTTP/JSON (integrado ao simulador Wokwi / ESP32 por meio de tunelamento HTTPS), armazena os dados reais em banco relacional embarcado com politica de retencao circular e disponibiliza um ambiente de simulacao isolado em memoria para testes de sobrecarga e projecoes financeiras.
 
-## 🏗️ Arquitetura e Separação de Camadas
+---
 
-- **Hardware / Simulador (`Wokwi ESP32`):** Coleta leituras de corrente e umidade e envia via `HTTP POST` em formato JSON.
-- **Túnel Local (`VS Code Dev Tunnels`):** Expõe a porta `5000` em `HTTPS` para comunicação segura com o simulador externo.
-- **Back-end (`server.js` — Node.js + Express + SQLite):** Recebe telemetria em `/receber_dados`, armazena registros com data/hora e janela deslizante (máximo de 300 registros por tabela), calcula projeções e identifica leituras acima do limite.
-- **Front-end (`public/` — HTML5, CSS3, JS + Chart.js):** Interface visual desacoplada com velocímetros dinâmicos, alertas visuais de sobrecarga/vazamento, simuladores e geração de relatórios.
+## 1. Requisitos de Sistema
 
-## 🚀 Instalação e Execução
+* **Node.js** (versao 18.0 ou superior) e gerenciador **npm**
+* **Git** (controle de versao)
+* **Visual Studio Code** (para encaminhamento de porta via Dev Tunnels)
 
-1. **Instalar dependências:**
-   ```bash
-   npm install express sqlite3 cors
+---
+
+## 2. Sequencia de Executaveis no Terminal (Ordem Obrigatoria)
+
+Execute cada comando abaixo no terminal integrado do VS Code, respeitando a ordem exata:
+
+### Etapa 1: Clonar o repositorio e entrar na pasta do projeto
+```bash
+git clone [https://github.com/josehalves2005-max/Sistema-de-leitura-de-corrente-el-trica-e-umidade.git](https://github.com/josehalves2005-max/Sistema-de-leitura-de-corrente-el-trica-e-umidade.git)
+cd Sistema-de-leitura-de-corrente-el-trica-e-umidade

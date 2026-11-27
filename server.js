@@ -8,13 +8,16 @@ const PORTA = 5000;
 
 const LIMITE_ENERGIA = 5.0; // Amperes (A)
 const LIMITE_AGUA = 70.0;   // Umidade / Fluxo (%)
-const MAX_REGISTROS = 300;  // Retenção máxima no SQLite real
+const MAX_REGISTROS = 300;  // Retencao maxima no SQLite real
+const TENSAO_REDE = 127;    // Volts (127V)
+const TARIFA_KWH = 0.85;    // R$ por kWh (Energia)
+const TARIFA_M3_AGUA = 7.50; // R$ por m3 (Agua + Saneamento)
 
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Memória isolada para o Modo Simulação (não suja o banco real)
+// Memoria isolada para o Modo Simulacao
 let estadoSimulacao = {
   energiaAtual: 3.1,
   aguaAtual: 42.0,
@@ -22,7 +25,6 @@ let estadoSimulacao = {
   historicoAgua: []
 };
 
-// Conexão com o banco SQLite (Dados Reais)
 const db = new sqlite3.Database('./meu_big_data.db', (erro) => {
   if (erro) {
     console.error('[ERRO BANCO] Falha ao conectar no SQLite:', erro.message);
@@ -77,7 +79,7 @@ function registrarLeituraReal(tabela, valor) {
   });
 }
 
-// Rota 1: Recebe dados reais do Wokwi (aceita /, /receber_dados ou qualquer rota POST)
+// Rota 1: Recebe dados reais do Wokwi
 app.post(['/', '/receber_dados', '/dados', '/sensor', '/api/dados'], async (req, res) => {
   try {
     const payload = req.body;
@@ -87,14 +89,14 @@ app.post(['/', '/receber_dados', '/dados', '/sensor', '/api/dados'], async (req,
     if (!isNaN(corrente)) await registrarLeituraReal('consumo_energia', corrente);
     if (!isNaN(umidade)) await registrarLeituraReal('consumo_agua', umidade);
 
-    console.log(`[WOKWI REAL] Energia: ${corrente} A | Água/Umidade: ${umidade} %`);
+    console.log(`[WOKWI REAL] Energia: ${corrente} A | Agua/Umidade: ${umidade} %`);
     res.status(200).json({ status: 'ok', mensagem: 'Leitura real salva' });
   } catch (erro) {
     res.status(500).json({ status: 'erro', detalhes: erro.message });
   }
 });
 
-// Rota 2: Entrega os dois blocos separados ('real' e 'simulacao')
+// Rota 2: Entrega os blocos 'real' e 'simulacao'
 app.get('/api/dados', (req, res) => {
   db.all(`SELECT valor_leitura, horario FROM consumo_energia ORDER BY id DESC LIMIT 15`, [], (errE, listaE) => {
     if (errE) return res.status(500).json({ erro: errE.message });
@@ -128,14 +130,56 @@ app.get('/api/dados', (req, res) => {
   });
 });
 
-// Rota 3: Controla o Modo Simulação (anomalia, resetar, projeção semana/mês)
+// Calculo combinado: Energia (kWh e R$) + Agua (Litros, m3 e R$) + Total Geral
+function montarProjecao(baseCorrente, baseAgua, dias, rotuloOrigem) {
+  const descricaoPeriodo = dias === 30 ? '1 Mes (30 dias)' : '1 Semana (7 dias)';
+
+  // 1. Calculo Eletrico
+  const potenciaWatts = baseCorrente * TENSAO_REDE;
+  const kwhProjetado = Number(((potenciaWatts * 24 * dias) / 1000).toFixed(2));
+  const custoEnergia = Number((kwhProjetado * TARIFA_KWH).toFixed(2));
+
+  // 2. Calculo Hidrico (Base: 100% de fluxo/umidade = 12 L/h)
+  const litrosEstimados = Number(((baseAgua / 100) * 12 * 24 * dias).toFixed(1));
+  const metrosCubicos = Number((litrosEstimados / 1000).toFixed(3));
+  const custoAgua = Number((metrosCubicos * TARIFA_M3_AGUA).toFixed(2));
+
+  // 3. Custo Total Combinado
+  const custoTotalCombinado = Number((custoEnergia + custoAgua).toFixed(2));
+
+  let classificacaoRisco = 'CONTROLADO (Dentro da faixa operacional segura)';
+  if (baseCorrente > LIMITE_ENERGIA && baseAgua > LIMITE_AGUA) {
+    classificacaoRisco = 'CRITICO DUPLO (Sobrecarga Eletrica + Anomalia Hidrica)';
+  } else if (baseCorrente > LIMITE_ENERGIA) {
+    classificacaoRisco = 'ALTO RISCO ELETRICO (Corrente acima de 5.0 A)';
+  } else if (baseAgua > LIMITE_AGUA) {
+    classificacaoRisco = 'ALTO RISCO HIDRICO (Umidade/Fluxo acima de 70.0%)';
+  }
+
+  return {
+    origem: rotuloOrigem,
+    periodo: descricaoPeriodo,
+    correnteBase: Number(baseCorrente.toFixed(2)),
+    aguaBase: Number(baseAgua.toFixed(2)),
+    potenciaWatts: Number(potenciaWatts.toFixed(1)),
+    kwhProjetado,
+    custoEnergia,
+    litrosEstimados,
+    metrosCubicos,
+    custoAgua,
+    custoTotalCombinado,
+    classificacaoRisco
+  };
+}
+
+// Rota 3: Controla Simulacao e Projecoes Combinadas
 app.post('/api/simular', (req, res) => {
-  const { tipo } = req.body;
+  const { tipo, origem } = req.body;
   const carimbo = gerarCarimboTempo();
 
   if (tipo === 'anomalia') {
-    const picoCorrente = Number((LIMITE_ENERGIA + 2.6 + Math.random() * 1.9).toFixed(2));
-    const vazamentoAgua = Number((LIMITE_AGUA + 14.0 + Math.random() * 13.0).toFixed(2));
+    const picoCorrente = Number((95.0 + Math.random() * 125.0).toFixed(2));
+    const vazamentoAgua = Number((78.0 + Math.random() * 21.0).toFixed(2));
 
     estadoSimulacao.energiaAtual = picoCorrente;
     estadoSimulacao.aguaAtual = vazamentoAgua;
@@ -146,55 +190,57 @@ app.post('/api/simular', (req, res) => {
     if (estadoSimulacao.historicoAgua.length > 15) estadoSimulacao.historicoAgua.shift();
 
     return res.json({
-      mensagem: 'Anomalia gerada no Modo Simulação (seu banco real não foi alterado).',
+      mensagem: 'Anomalia gerada na simulacao.',
       energiaSimulada: picoCorrente,
       aguaSimulada: vazamentoAgua
     });
   }
 
   if (tipo === 'resetar') {
-    const normalE = Number((2.2 + Math.random() * 1.5).toFixed(2));
-    const normalA = Number((35.0 + Math.random() * 15.0).toFixed(2));
+    const normalE = Number((1.8 + Math.random() * 2.0).toFixed(2));
+    const normalA = Number((32.0 + Math.random() * 18.0).toFixed(2));
 
     estadoSimulacao.energiaAtual = normalE;
     estadoSimulacao.aguaAtual = normalA;
     estadoSimulacao.historicoEnergia.push({ valor_leitura: normalE, horario: carimbo });
     estadoSimulacao.historicoAgua.push({ valor_leitura: normalA, horario: carimbo });
 
-    return res.json({ mensagem: 'Simulação normalizada para valores padrão.' });
+    return res.json({ mensagem: 'Simulacao normalizada.' });
   }
 
   const dias = tipo === 'mes' ? 30 : 7;
-  const descricaoPeriodo = tipo === 'mes' ? '1 Mês (30 dias)' : '1 Semana (7 dias)';
 
-  db.get(`SELECT AVG(valor_leitura) as media FROM consumo_energia`, [], (err1, rowE) => {
-    db.get(`SELECT AVG(valor_leitura) as media FROM consumo_agua`, [], (err2, rowA) => {
-      const mediaE = rowE?.media || 3.0;
-      const mediaA = rowA?.media || 45.0;
+  if (origem === 'simulacao') {
+    return res.json(
+      montarProjecao(
+        estadoSimulacao.energiaAtual,
+        estadoSimulacao.aguaAtual,
+        dias,
+        'Ambiente de Simulacao (Valor Ativo)'
+      )
+    );
+  }
 
-      const kwhProjetado = Number(((mediaE * 127 * 24 * dias) / 1000).toFixed(2));
-      const custoEstimado = Number((kwhProjetado * 0.85).toFixed(2));
-      const ocupacaoLimiteEnergia = Number(((mediaE / LIMITE_ENERGIA) * 100).toFixed(1));
-      const ocupacaoLimiteAgua = Number(((mediaA / LIMITE_AGUA) * 100).toFixed(1));
-
-      res.json({
-        periodo: descricaoPeriodo,
-        mediaCorrente: Number(mediaE.toFixed(2)),
-        mediaAgua: Number(mediaA.toFixed(2)),
-        kwhProjetado,
-        custoEstimado,
-        ocupacaoLimiteEnergia,
-        ocupacaoLimiteAgua,
-        classificacaoRisco:
-          mediaE > LIMITE_ENERGIA || mediaA > LIMITE_AGUA
-            ? 'CRÍTICO (Média real acima do padrão)'
-            : 'CONTROLADO (Dentro da faixa esperada)'
-      });
-    });
-  });
+  db.get(
+    `SELECT (SELECT valor_leitura FROM consumo_energia ORDER BY id DESC LIMIT 1) as ultima, AVG(valor_leitura) as media FROM consumo_energia`,
+    [],
+    (err1, rowE) => {
+      db.get(
+        `SELECT (SELECT valor_leitura FROM consumo_agua ORDER BY id DESC LIMIT 1) as ultima, AVG(valor_leitura) as media FROM consumo_agua`,
+        [],
+        (err2, rowA) => {
+          const baseE = rowE?.ultima ?? rowE?.media ?? 0;
+          const baseA = rowA?.ultima ?? rowA?.media ?? 0;
+          return res.json(
+            montarProjecao(baseE, baseA, dias, 'Leitura Real do Sensor (Wokwi / SQLite)')
+          );
+        }
+      );
+    }
+  );
 });
 
-// Rota 4: Gera relatório estatístico dos dados reais
+// Rota 4: Relatorio estatistico dos dados reais
 app.get('/api/relatorio', (req, res) => {
   const consultaEnergia = `
     SELECT COUNT(*) as total, AVG(valor_leitura) as media, MAX(valor_leitura) as pico,
@@ -228,7 +274,6 @@ app.get('/api/relatorio', (req, res) => {
   });
 });
 
-// Inicialização escutando em 0.0.0.0 para compatibilidade total com Dev Tunnels
 app.listen(PORTA, '0.0.0.0', () => {
   console.log(`[SERVIDOR] Ativo em http://localhost:${PORTA}`);
 });
