@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistema de Monitoramento IoT - Energia e Fluxo Hidrico</title>
+  <title>SDAEH — Sistema de Deteccao de Anomalias Eletricas e Hidricas</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
   <main class="container">
     <header class="topo">
-      <span class="etiqueta-sistema">PLATAFORMA DE TELEMETRIA IOT</span>
-      <h1>Monitoramento de Consumo Eletrico e Hidrico</h1>
-      <p class="subtitulo">Supervisao em tempo real, deteccao de anomalias e projecao de custos operacionais</p>
+      <span class="etiqueta-sistema">SDAEH — SISTEMA DE DETECCAO DE ANOMALIAS ELETRICAS E HIDRICAS</span>
+      <h1>Monitoramento Inteligente e Deteccao de Anomalias IoT</h1>
+      <p class="subtitulo">Supervisao em tempo real de corrente eletrica e fluxo hidrico com projecao de custos operacionais</p>
 
       <nav class="abas">
         <button class="aba-btn ativa" id="btn-modo-real" onclick="selecionarModo('real', this)">
@@ -20,6 +20,12 @@
         </button>
         <button class="aba-btn" id="btn-modo-simulacao" onclick="selecionarModo('simulacao', this)">
           Modo Simulacao
+        </button>
+        <button class="aba-btn" id="btn-modo-empresa" onclick="selecionarModo('empresa', this)">
+          Institucional e Produtos
+        </button>
+        <button class="aba-btn" id="btn-modo-contato" onclick="selecionarModo('contato', this)">
+          Contato e Orcamento
         </button>
         <button class="aba-btn" id="btn-modo-ajuda" onclick="selecionarModo('ajuda', this)">
           Ajuda
@@ -29,6 +35,7 @@
 
     <hr class="divisor" />
 
+    <!-- ABA 1 E 2: MONITORAMENTO REAL E SIMULACAO -->
     <section id="aba-monitoramento" class="secao ativa">
       <div id="banner-fonte" class="banner-fonte banner-real">
         FONTE ATIVA: LEITURAS REAIS DO SENSOR (WOKWI / SQLITE)
@@ -71,6 +78,7 @@
         </div>
         <div class="grid-botoes-rodape">
           <button class="btn btn-relatorio" onclick="exportarRelatorio()">Exportar Relatorio Oficial (.txt)</button>
+          <button class="btn btn-alerta" onclick="zerarDadosSessao()">Zerar Leituras da Sessao</button>
           <button class="btn btn-secundario" onclick="selecionarModo('simulacao', document.getElementById('btn-modo-simulacao'))">
             Alternar para Modo Simulacao
           </button>
@@ -104,6 +112,98 @@
       <div id="box-relatorio" class="card-relatorio oculto"></div>
     </section>
 
+    <!-- ABA 3: HISTORIA E PRODUTOS -->
+    <section id="aba-empresa" class="secao">
+      <div class="cabecalho-secao">
+        <h2>Sobre o Projeto SDAEH</h2>
+      </div>
+
+      <div class="banner-institucional">
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-label="Identidade Visual SDAEH">
+          <rect width="64" height="64" rx="12" fill="#1d4ed8"/>
+          <path d="M32 14C23 25 18 31 18 39C18 46.732 24.268 53 32 53C39.732 53 46 46.732 46 39C46 31 41 25 32 14Z" fill="#93c5fd"/>
+          <path d="M34 24L25 38H32L30 48L39 34H32L34 24Z" fill="#ffffff"/>
+        </svg>
+        <div>
+          <h3>Historico e Proposito do Sistema</h3>
+          <p>Desenvolvido em 2026 em Sao Paulo, o <strong>SDAEH (Sistema de Deteccao de Anomalias Eletricas e Hidricas)</strong> nasceu para eliminar a falta de visibilidade diaria no consumo de agua e energia eletrica em residencias, condominios e estabelecimentos comerciais, substituindo surpresas na fatura mensal por telemetria preventiva e deteccao imediata de desvios.</p>
+        </div>
+      </div>
+
+      <h3 class="subtitulo-bloco">Solucoes e Servicos</h3>
+      <div class="grid-produtos">
+        <article class="card-produto">
+          <div class="ilustracao-produto">MODULO HARDWARE ESP32</div>
+          <h4>Unidade de Coleta IoT SDAEH</h4>
+          <p>Dispositivo embarcado com microcontrolador ESP32, sensor de corrente nao-invasivo (SCT-013) e sensor de fluxo hidrico. Instala-se no quadro de distribuicao e hidrometro sem obras invasivas.</p>
+        </article>
+        <article class="card-produto">
+          <div class="ilustracao-produto">PAINEL WEB E API REST</div>
+          <h4>Plataforma de Monitoramento SDAEH</h4>
+          <p>Dashboard web em tempo real com alertas automaticos de sobrecarga eletrica, deteccao de vazamentos ocultos, relatorios estatisticos e projecao financeira combinada de 7 e 30 dias.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ABA 4: FORMULARIO DE CONTATO COM API VIACEP -->
+    <section id="aba-contato" class="secao">
+      <div class="cabecalho-secao">
+        <h2>Solicitar Orcamento e Instalacao</h2>
+      </div>
+
+      <form id="form-contato" class="form-grid" onsubmit="enviarFormularioContato(event)">
+        <div class="campo-grupo">
+          <label for="contato-nome">Nome Completo ou Empresa</label>
+          <input type="text" id="contato-nome" required placeholder="Ex: Joao Silva / Padaria Central" />
+        </div>
+
+        <div class="campo-grupo">
+          <label for="contato-email">E-mail Corporativo ou Pessoal</label>
+          <input type="email" id="contato-email" required placeholder="contato@empresa.com.br" />
+        </div>
+
+        <div class="campo-grupo">
+          <label for="contato-cep">CEP (Busca Automatica via API ViaCEP)</label>
+          <div class="linha-cep">
+            <input type="text" id="contato-cep" maxlength="9" required placeholder="01504-000" onblur="buscarEnderecoViaCEP()" />
+            <button type="button" class="btn btn-primario btn-cep" onclick="buscarEnderecoViaCEP()">Buscar CEP</button>
+          </div>
+          <small id="status-cep" class="texto-auxiliar">Digite o CEP para preencher o endereco automaticamente.</small>
+        </div>
+
+        <div class="campo-grupo">
+          <label for="contato-tipo">Perfil do Imovel</label>
+          <select id="contato-tipo">
+            <option value="Residencial">Residencial</option>
+            <option value="Comercial">Comercial / Pequena Empresa</option>
+            <option value="Condominio">Condominio</option>
+          </select>
+        </div>
+
+        <div class="campo-grupo campo-largo">
+          <label for="contato-endereco">Logradouro / Bairro</label>
+          <input type="text" id="contato-endereco" required placeholder="Preenchido automaticamente pelo CEP" />
+        </div>
+
+        <div class="campo-grupo">
+          <label for="contato-cidade">Cidade / UF</label>
+          <input type="text" id="contato-cidade" required placeholder="Cidade - UF" />
+        </div>
+
+        <div class="campo-grupo campo-largo">
+          <label for="contato-mensagem">Descricao da Necessidade</label>
+          <textarea id="contato-mensagem" rows="3" required placeholder="Informe quantos pontos de energia ou agua deseja monitorar..."></textarea>
+        </div>
+
+        <div class="campo-largo">
+          <button type="submit" class="btn btn-normal">Enviar Solicitacao de Atendimento</button>
+        </div>
+      </form>
+
+      <div id="feedback-contato" class="card-projecao oculto"></div>
+    </section>
+
+    <!-- ABA 5: GUIA DE AJUDA -->
     <section id="aba-ajuda" class="secao">
       <div class="cabecalho-secao">
         <h2>Guia de Operacao e Parametros do Sistema</h2>
@@ -112,7 +212,7 @@
       <div class="grid-ajuda">
         <article class="card-ajuda-item">
           <h3>1. Leitura Real vs. Modo Simulacao</h3>
-          <p><strong>Leitura Real:</strong> Exibe os dados enviados pelo ESP32 (Wokwi) e gravados no banco SQLite (<code>meu_big_data.db</code>). O banco mantem os ultimos 300 registros para garantir desempenho continuo.</p>
+          <p><strong>Leitura Real:</strong> Exibe os dados enviados pelo ESP32 (Wokwi) e gravados no banco SQLite (<code>meu_big_data.db</code>). O banco mantem os ultimos 300 registros da sessao atual.</p>
           <p><strong>Modo Simulacao:</strong> Ambiente isolado em memoria RAM para testar falhas criticas e calcular custos futuros sem alterar as estatisticas reais do banco de dados.</p>
         </article>
 
@@ -123,8 +223,8 @@
         </article>
 
         <article class="card-ajuda-item">
-          <h3>3. Conexao com o Hardware / Wokwi</h3>
-          <p>Para enviar dados externos ao servidor local na porta <strong>5000</strong>, ative o encaminhamento de porta no VS Code (aba <em>Ports</em>), defina a visibilidade como <strong>Public</strong> e aponte a requisicao HTTP POST do microcontrolador para o endpoint <code>/receber_dados</code>.</p>
+          <h3>3. Integracoes via API REST</h3>
+          <p>O sistema consome endpoints internos (<code>/api/dados</code>, <code>/api/simular</code>, <code>/api/relatorio</code>, <code>/api/limpar</code>) e integra a API publica <strong>ViaCEP</strong> na aba de contato para preenchimento automatizado de logradouros.</p>
         </article>
       </div>
     </section>

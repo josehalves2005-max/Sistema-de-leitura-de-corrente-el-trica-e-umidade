@@ -42,15 +42,28 @@ function selecionarModo(novoModo, botaoClicado) {
   if (botaoClicado) botaoClicado.classList.add('ativa');
 
   const secMonitoramento = document.getElementById('aba-monitoramento');
+  const secEmpresa = document.getElementById('aba-empresa');
+  const secContato = document.getElementById('aba-contato');
   const secAjuda = document.getElementById('aba-ajuda');
 
+  secMonitoramento.classList.remove('ativa');
+  secEmpresa.classList.remove('ativa');
+  secContato.classList.remove('ativa');
+  secAjuda.classList.remove('ativa');
+
+  if (novoModo === 'empresa') {
+    secEmpresa.classList.add('ativa');
+    return;
+  }
+  if (novoModo === 'contato') {
+    secContato.classList.add('ativa');
+    return;
+  }
   if (novoModo === 'ajuda') {
-    secMonitoramento.classList.remove('ativa');
     secAjuda.classList.add('ativa');
     return;
   }
 
-  secAjuda.classList.remove('ativa');
   secMonitoramento.classList.add('ativa');
   modoAtual = novoModo;
 
@@ -250,4 +263,61 @@ async function exportarRelatorio() {
   link.href = URL.createObjectURL(arquivo);
   link.download = `relatorio_iot_real_${Date.now()}.txt`;
   link.click();
+}
+
+async function zerarDadosSessao() {
+  await fetch('/api/limpar', { method: 'POST' });
+  document.getElementById('resultado-projecao').classList.add('oculto');
+  document.getElementById('box-relatorio').classList.add('oculto');
+  await sincronizarDados();
+}
+
+// Integracao com API Externa ViaCEP (Requisito Item 6 do Projeto)
+async function buscarEnderecoViaCEP() {
+  const campoCep = document.getElementById('contato-cep');
+  const statusCep = document.getElementById('status-cep');
+  const cepLimpo = campoCep.value.replace(/\D/g, '');
+
+  if (cepLimpo.length !== 8) {
+    statusCep.textContent = 'CEP invalido. Informe 8 digitos numericos.';
+    statusCep.style.color = '#b91c1c';
+    return;
+  }
+
+  statusCep.textContent = 'Consultando API ViaCEP...';
+  statusCep.style.color = '#1d4ed8';
+
+  try {
+    const resposta = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
+    const dados = await resposta.json();
+
+    if (dados.erro) {
+      statusCep.textContent = 'CEP nao encontrado na base nacional.';
+      statusCep.style.color = '#b91c1c';
+      return;
+    }
+
+    document.getElementById('contato-endereco').value = `${dados.logradouro}, ${dados.bairro}`;
+    document.getElementById('contato-cidade').value = `${dados.localidade} - ${dados.uf}`;
+    statusCep.textContent = 'Endereco localizado com sucesso via API ViaCEP.';
+    statusCep.style.color = '#15803d';
+  } catch (erro) {
+    statusCep.textContent = 'Falha ao consultar a API ViaCEP.';
+    statusCep.style.color = '#b91c1c';
+  }
+}
+
+function enviarFormularioContato(evento) {
+  evento.preventDefault();
+  const nome = document.getElementById('contato-nome').value;
+  const tipo = document.getElementById('contato-tipo').value;
+  const cidade = document.getElementById('contato-cidade').value;
+
+  const feedback = document.getElementById('feedback-contato');
+  feedback.classList.remove('oculto');
+  feedback.innerHTML = `
+    <h3>Solicitacao Registrada com Sucesso</h3>
+    <p>Obrigado, <strong>${nome}</strong>. Nossa equipe tecnica recebeu sua solicitacao de orcamento para o perfil <strong>${tipo}</strong> em <strong>${cidade}</strong> e retornara o contato em breve.</p>
+  `;
+  document.getElementById('form-contato').reset();
 }

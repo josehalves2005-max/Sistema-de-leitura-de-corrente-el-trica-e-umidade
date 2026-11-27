@@ -46,6 +46,11 @@ function garantirEstruturaBanco() {
       valor_leitura REAL,
       horario TEXT
     )`);
+
+    // Limpa registros de sessoes anteriores ao ligar o servidor
+    db.run(`DELETE FROM consumo_energia`);
+    db.run(`DELETE FROM consumo_agua`);
+    console.log('[BANCO] Registros antigos limpos. Pronto para a sessao atual.');
   });
 }
 
@@ -272,6 +277,24 @@ app.get('/api/relatorio', (req, res) => {
       });
     });
   });
+});
+
+// Rota 5: Limpar todos os registros da sessao atual (Real e Simulacao)
+app.post('/api/limpar', (req, res) => {
+  db.serialize(() => {
+    db.run(`DELETE FROM consumo_energia`);
+    db.run(`DELETE FROM consumo_agua`);
+  });
+
+  estadoSimulacao = {
+    energiaAtual: 0,
+    aguaAtual: 0,
+    historicoEnergia: [],
+    historicoAgua: []
+  };
+
+  console.log('[SISTEMA] Todos os dados foram zerados pelo operador.');
+  res.json({ status: 'ok', mensagem: 'Dados zerados com sucesso.' });
 });
 
 app.listen(PORTA, '0.0.0.0', () => {

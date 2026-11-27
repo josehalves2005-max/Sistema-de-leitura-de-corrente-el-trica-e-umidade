@@ -26,7 +26,7 @@ body {
 }
 
 .container {
-  max-width: 880px;
+  max-width: 920px;
   margin: 0 auto;
   background: var(--cor-superficie);
   padding: 36px;
@@ -53,7 +53,7 @@ body {
 }
 
 .topo h1 {
-  font-size: 1.7rem;
+  font-size: 1.65rem;
   font-weight: 700;
   color: var(--cor-escura);
 }
@@ -72,13 +72,13 @@ body {
 }
 
 .aba-btn {
-  padding: 10px 18px;
+  padding: 10px 16px;
   border: 1px solid var(--borda);
   background: #f8fafc;
   border-radius: 6px;
   cursor: pointer;
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   color: var(--cor-escura);
   transition: all 0.15s ease;
 }
@@ -186,7 +186,6 @@ h2 {
   animation: pulsoAlerta 2s infinite;
 }
 
-/* Centralizacao absoluta da barra semicircular e do valor */
 .gauge-box {
   position: relative;
   width: 220px;
@@ -225,7 +224,6 @@ h2 {
   font-weight: 700;
 }
 
-/* Faixa inferior de alerta com alto contraste */
 .badge-alerta {
   display: block;
   width: 100%;
@@ -352,6 +350,15 @@ h2 {
   color: #0f172a;
 }
 
+.metrica-total {
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+}
+
+.metrica-total strong {
+  color: #1e3a8a;
+}
+
 .card-grafico {
   background: #ffffff;
   border: 1px solid var(--borda);
@@ -360,7 +367,7 @@ h2 {
   margin-top: 12px;
 }
 
-.card-relatorio, .card-ajuda {
+.card-relatorio {
   margin-top: 18px;
   padding: 20px;
   border-radius: 10px;
@@ -368,26 +375,6 @@ h2 {
   border: 1px solid var(--borda);
   color: #0f172a;
   line-height: 1.65;
-}
-
-.card-ajuda ul { margin: 8px 0 16px 20px; }
-
-@media (max-width: 640px) {
-  .container { padding: 20px 16px; }
-  .grid-velocimetros,
-  .grid-botoes,
-  .grid-metricas-projecao {
-    grid-template-columns: 1fr;
-  }
-}
-
-.metrica-total {
-  background: #eff6ff;
-  border: 1px solid #93c5fd;
-}
-
-.metrica-total strong {
-  color: #1e3a8a;
 }
 
 .grid-ajuda {
@@ -417,6 +404,143 @@ h2 {
   margin-bottom: 6px;
 }
 
-.card-ajuda-item p:last-child {
-  margin-bottom: 0;
+.banner-institucional {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 22px;
+}
+
+.banner-institucional svg {
+  flex-shrink: 0;
+}
+
+.banner-institucional h3 {
+  font-size: 1.05rem;
+  color: #1e3a8a;
+  margin-bottom: 6px;
+}
+
+.banner-institucional p {
+  font-size: 0.92rem;
+  color: #1e293b;
+  line-height: 1.55;
+}
+
+.subtitulo-bloco {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 20px 0 12px;
+}
+
+.grid-produtos {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.card-produto {
+  background: #f8fafc;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 18px;
+}
+
+.ilustracao-produto {
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  padding: 18px;
+  border-radius: 6px;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.card-produto h4 {
+  font-size: 0.98rem;
+  color: #0f172a;
+  margin-bottom: 6px;
+}
+
+.card-produto p {
+  font-size: 0.88rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  background: #f8fafc;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.campo-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campo-largo {
+  grid-column: span 2;
+}
+
+.campo-grupo label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.campo-grupo input,
+.campo-grupo select,
+.campo-grupo textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  font-size: 0.9rem;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.linha-cep {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-cep {
+  width: auto;
+  white-space: nowrap;
+}
+
+.texto-auxiliar {
+  font-size: 0.78rem;
+  color: #475569;
+}
+
+@media (max-width: 680px) {
+  .container { padding: 20px 16px; }
+  .grid-velocimetros,
+  .grid-botoes,
+  .grid-metricas-projecao,
+  .grid-produtos,
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .campo-largo {
+    grid-column: span 1;
+  }
+  .banner-institucional {
+    flex-direction: column;
+    text-align: center;
+  }
 }
